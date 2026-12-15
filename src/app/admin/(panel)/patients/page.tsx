@@ -1,4 +1,5 @@
-import { Search, UserRound } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Search, UserRound } from "lucide-react";
 import { Alert, Card, EmptyState, Input } from "@/components/ui";
 import { getPatientsWithStats } from "@/server/queries";
 import { requireAdmin } from "@/lib/auth";
@@ -65,14 +66,15 @@ export default async function AdminPatientsPage({
                   key={patient.id}
                   className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">
+                  <Link href={`/admin/patients/${patient.id}`} className="group min-w-0">
+                    <p className="flex items-center gap-1 text-sm font-medium text-slate-900 group-hover:text-brand-700">
                       {patient.full_name}
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
                     </p>
                     <p className="text-xs text-slate-500">
                       {patient.phone || patient.phone_raw || "Sin teléfono"}
                     </p>
-                  </div>
+                  </Link>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                     <span>
                       {patient.appointmentCount} turno

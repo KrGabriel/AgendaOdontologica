@@ -299,6 +299,10 @@ export function ManageClient({
             <p className="mt-3 text-sm font-medium text-slate-900">
               Elegí un nuevo día y horario
             </p>
+            <p className="mt-1 text-xs text-slate-500">
+              El horario nuevo queda reservado mientras el Dr. revisa el pedido.
+              Tu turno actual sigue vigente hasta que lo apruebe.
+            </p>
 
             <div className="mt-3 rounded-2xl border border-slate-200 p-3">
               <div className="mb-3 flex items-center justify-between">

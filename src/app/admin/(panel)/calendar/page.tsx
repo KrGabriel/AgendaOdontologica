@@ -166,7 +166,77 @@ export default async function AdminCalendarPage({
           No se pudo cargar el calendario. Revisá la configuración de Supabase.
         </Alert>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+        <>
+          <Card className="p-5 xl:hidden">
+            <SectionTitle
+              title="Agenda del mes"
+              description="Lista de días con turnos para navegar más fácil desde el celular."
+            />
+            <div className="mt-3">
+              {byDay.size === 0 ? (
+                <EmptyState
+                  title="Sin turnos este mes"
+                  description="Elegí un día en el calendario o creá un turno manual."
+                  icon={<CalendarDays className="h-6 w-6" />}
+                />
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {Array.from(byDay.entries())
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([key, items]) => {
+                      const sorted = [...items].sort((a, b) =>
+                        a.starts_at.localeCompare(b.starts_at),
+                      );
+                      const isSelected = key === selectedDay;
+                      return (
+                        <li key={key}>
+                          <Link
+                            href={dayHref(key)}
+                            className={`flex flex-col gap-1 py-3 ${
+                              isSelected ? "text-brand-700" : "text-slate-700"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-sm font-medium ${
+                                  isSelected ? "text-brand-700" : "text-slate-900"
+                                }`}
+                              >
+                                {formatDateLong(key)}
+                                {key === todayKey ? (
+                                  <span className="ml-2 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                                    Hoy
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="text-xs text-slate-500">
+                                {sorted.length} turno{sorted.length === 1 ? "" : "s"}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {sorted.map((appointment) => (
+                                <span
+                                  key={appointment.id}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-slate-50 px-2 py-1 text-[11px] text-slate-600 ring-1 ring-slate-100"
+                                >
+                                  <span
+                                    className={`h-1.5 w-1.5 rounded-full ${STATUS_META[appointment.status].dot}`}
+                                  />
+                                  {formatTime(appointment.starts_at)}{" "}
+                                  {appointment.patient?.full_name?.split(" ")[0] ?? "—"}
+                                </span>
+                              ))}
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                </ul>
+              )}
+            </div>
+          </Card>
+
+          <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
           <Card className="overflow-hidden p-3 sm:p-4">
             <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">
               {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((label) => (
@@ -270,9 +340,18 @@ export default async function AdminCalendarPage({
                             <Clock4 className="h-3.5 w-3.5 text-brand-600" />
                             {formatTime(appointment.starts_at)}
                           </p>
-                          <p className="mt-0.5 truncate text-sm text-slate-700">
-                            {appointment.patient?.full_name ?? "Paciente"}
-                          </p>
+                          {appointment.patient ? (
+                            <Link
+                              href={`/admin/patients/${appointment.patient.id}`}
+                              className="mt-0.5 block truncate text-sm text-slate-700 hover:text-brand-700"
+                            >
+                              {appointment.patient.full_name}
+                            </Link>
+                          ) : (
+                            <p className="mt-0.5 truncate text-sm text-slate-700">
+                              Paciente
+                            </p>
+                          )}
                           <p className="truncate text-xs text-slate-500">
                             {appointment.appointment_type?.name ?? "Consulta"}
                           </p>
@@ -283,6 +362,7 @@ export default async function AdminCalendarPage({
                         <AppointmentRowActions
                           appointmentId={appointment.id}
                           status={appointment.status}
+                          typeId={appointment.appointment_type_id}
                         />
                       </div>
                     </li>
@@ -301,6 +381,7 @@ export default async function AdminCalendarPage({
             ) : null}
           </Card>
         </div>
+        </>
       )}
     </div>
   );

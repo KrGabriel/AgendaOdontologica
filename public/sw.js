@@ -3,9 +3,14 @@
  * Solo cachea la página offline y los iconos. Los turnos y acciones
  * requieren conexión y datos actualizados.
  */
-const CACHE_NAME = "agenda-krause-v1";
+const CACHE_NAME = "agenda-krause-v2";
 const OFFLINE_URL = "/offline";
-const PRECACHE = [OFFLINE_URL, "/icons/icon.svg", "/icons/icon-maskable.svg"];
+const PRECACHE = [
+  OFFLINE_URL,
+  "/icons/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -63,10 +68,35 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "Agenda Dr. Krause", {
       body: data.body || "Tenés una novedad en tu agenda.",
-      icon: "/icons/icon.svg",
-      badge: "/icons/icon.svg",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
       data: { url: data.url || "/admin" },
     }),
+  );
+});
+
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const response = await fetch("/api/push/resubscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            oldEndpoint: event.oldSubscription ? event.oldSubscription.endpoint : "",
+            endpoint: event.newSubscription ? event.newSubscription.endpoint : "",
+            keys: event.newSubscription
+              ? event.newSubscription.toJSON().keys
+              : null,
+          }),
+        });
+        if (!response.ok) {
+          console.warn("No se pudo renovar la suscripción push.");
+        }
+      } catch (error) {
+        console.warn("Error al renovar suscripción push", error);
+      }
+    })(),
   );
 });
 

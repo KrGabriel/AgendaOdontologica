@@ -21,6 +21,7 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
+import { toast } from "@/components/toast";
 
 const emptyForm = {
   name: "",
@@ -36,7 +37,6 @@ export function TypesManager({ types }: { types: AppointmentType[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   function reset() {
@@ -44,18 +44,21 @@ export function TypesManager({ types }: { types: AppointmentType[] }) {
     setEditingId(null);
   }
 
-  async function run(key: string, action: () => Promise<{ ok: boolean; error?: string }>) {
+  async function run(
+    key: string,
+    action: () => Promise<{ ok: boolean; error?: string }>,
+    successMessage: string,
+  ) {
     setBusy(key);
     setError(null);
-    setOk(null);
     try {
       const response = await action();
       if (!response.ok) {
         setError(response.error ?? "No se pudo completar la acción.");
         return false;
       }
-      setOk("Cambios guardados.");
       router.refresh();
+      toast(successMessage);
       return true;
     } catch {
       setError("No se pudo completar la acción.");
@@ -84,21 +87,23 @@ export function TypesManager({ types }: { types: AppointmentType[] }) {
           className="mt-4 space-y-3"
           onSubmit={async (event) => {
             event.preventDefault();
-            const success = await run("save", () =>
-              saveAppointmentType({
-                id: editingId ?? undefined,
-                name: form.name,
-                description: form.description,
-                durationMinutes: form.durationMinutes,
-                isPublic: form.isPublic,
-                isActive: form.isActive,
-              }),
+            const success = await run(
+              "save",
+              () =>
+                saveAppointmentType({
+                  id: editingId ?? undefined,
+                  name: form.name,
+                  description: form.description,
+                  durationMinutes: form.durationMinutes,
+                  isPublic: form.isPublic,
+                  isActive: form.isActive,
+                }),
+              editingId ? "Tipo de consulta actualizado." : "Tipo de consulta creado.",
             );
             if (success) reset();
           }}
         >
           {error ? <Alert variant="error">{error}</Alert> : null}
-          {ok ? <Alert variant="success">{ok}</Alert> : null}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -240,7 +245,6 @@ export function TypesManager({ types }: { types: AppointmentType[] }) {
                           isActive: type.is_active,
                         });
                         setError(null);
-                        setOk(null);
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                     >
@@ -251,8 +255,13 @@ export function TypesManager({ types }: { types: AppointmentType[] }) {
                       variant="ghost"
                       loading={busy === `toggle-${type.id}`}
                       onClick={() =>
-                        run(`toggle-${type.id}`, () =>
-                          setAppointmentTypeActive(type.id, !type.is_active),
+                        run(
+                          `toggle-${type.id}`,
+                          () =>
+                            setAppointmentTypeActive(type.id, !type.is_active),
+                          type.is_active
+                            ? "Tipo desactivado. Ya no se ofrece."
+                            : "Tipo activado nuevamente.",
                         )
                       }
                     >
@@ -266,8 +275,10 @@ export function TypesManager({ types }: { types: AppointmentType[] }) {
                           variant="danger"
                           loading={busy === `delete-${type.id}`}
                           onClick={async () => {
-                            const success = await run(`delete-${type.id}`, () =>
-                              deleteAppointmentType(type.id),
+                            const success = await run(
+                              `delete-${type.id}`,
+                              () => deleteAppointmentType(type.id),
+                              "Tipo de consulta eliminado.",
                             );
                             if (success) setConfirmDelete(null);
                           }}

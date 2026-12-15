@@ -134,6 +134,22 @@ export const rejectSchema = z.object({
   reason: z.string().trim().max(300).optional().default(""),
 });
 
+export const updatePatientSchema = z.object({
+  patientId: uuidString,
+  fullName: nameSchema,
+  phone: phoneSchema,
+  notes: z.string().trim().max(1000).optional().default(""),
+});
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().trim().url("El endpoint de push no es válido.").max(2000),
+  keys: z.object({
+    p256dh: z.string().trim().min(10).max(500),
+    auth: z.string().trim().min(5).max(500),
+  }),
+  userAgent: z.string().trim().max(300).optional().default(""),
+});
+
 export const idSchema = z.object({ id: uuidString });
 
 export const typeIdSchema = z.object({ id: uuidString });

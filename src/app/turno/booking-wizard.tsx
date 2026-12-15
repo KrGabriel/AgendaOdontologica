@@ -238,9 +238,11 @@ export function BookingWizard({
             ¡Solicitud enviada!
           </h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600">
-            Tu solicitud de turno fue enviada correctamente. El{" "}
-            Dr. Mario Krause deberá confirmar la disponibilidad. Una vez
-            confirmada, recibirás la información correspondiente.
+            Todos los turnos solicitados online quedan <strong>pendientes</strong>{" "}
+            hasta que el Dr. Mario Krause los confirme. Tu horario queda
+            reservado mientras esperás la confirmación, y cuando la apruebe te
+            llegará el aviso por WhatsApp. Cuando confirmemos tu turno, te
+            enviaremos un enlace para gestionarlo (cancelar o reprogramar).
           </p>
 
           {selectedDate && selectedTime ? (
@@ -338,7 +340,8 @@ export function BookingWizard({
                   Elegí el tipo de consulta y la fecha
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Solo se muestran las fechas con horarios disponibles.
+                  Solo se muestran las fechas con horarios disponibles. La
+                  solicitud queda pendiente hasta que el Dr. la confirme.
                 </p>
               </div>
               {types.length > 1 ? (
@@ -719,7 +722,9 @@ export function BookingWizard({
             <Alert variant="warning" className="mt-4">
               <strong>Importante:</strong> al enviar la solicitud, el turno
               todavía NO queda confirmado. El Dr. Mario Krause deberá confirmar
-              la disponibilidad.
+              la               disponibilidad y te avisará por WhatsApp. Una vez enviada, tu
+              horario queda reservado como pendiente mientras esperás la
+              confirmación.
             </Alert>
 
             <div className="mt-5 flex flex-col-reverse items-stretch justify-end gap-3 sm:flex-row">

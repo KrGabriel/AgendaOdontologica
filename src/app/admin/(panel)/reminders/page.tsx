@@ -1,6 +1,7 @@
 import { BellRing, Clock4 } from "lucide-react";
 import { Alert, Card, EmptyState, SectionTitle } from "@/components/ui";
 import { ProcessRemindersButton } from "./process-reminders-button";
+import { ReminderWhatsAppButton } from "./reminder-whatsapp-button";
 import { getNotificationJobCounts, getReminderJobs } from "@/server/queries";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -29,6 +30,7 @@ const KIND_LABEL: Record<string, string> = {
 
 export default async function AdminRemindersPage() {
   await requireAdmin();
+  const nowMs = new Date().getTime();
   let jobs: ReminderJobView[] = [];
   let counts = { pending: 0, due: 0 };
   let loadError = false;
@@ -50,8 +52,10 @@ export default async function AdminRemindersPage() {
           Recordatorios
         </h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          El sistema prepara recordatorios automáticos; los mensajes de WhatsApp se
-          envían manualmente.
+          El sistema prepara dos recordatorios por turno confirmado: uno para el
+          paciente (2 h antes) y otro para vos (30 min antes). Los mensajes de
+          WhatsApp no se envían solos: abrilos con el botón y enviálos desde tu
+          teléfono.
         </p>
       </div>
 
@@ -146,11 +150,26 @@ export default async function AdminRemindersPage() {
                             </p>
                           ) : null}
                         </div>
-                        <span
-                          className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.className}`}
-                        >
-                          {meta.label}
-                        </span>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-0 sm:shrink-0">
+                          {job.kind === "patient_reminder" && appointment ? (
+                            <ReminderWhatsAppButton
+                              appointmentId={appointment.id}
+                              hoursAhead={Math.max(
+                                1,
+                                Math.round(
+                                  (new Date(appointment.starts_at).getTime() -
+                                    nowMs) /
+                                    3600000,
+                                ),
+                              )}
+                            />
+                          ) : null}
+                          <span
+                            className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${meta.className}`}
+                          >
+                            {meta.label}
+                          </span>
+                        </div>
                       </li>
                     );
                   })}

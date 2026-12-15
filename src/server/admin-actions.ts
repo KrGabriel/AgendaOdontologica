@@ -13,9 +13,11 @@ import {
   firstIssue,
   loginSchema,
   manualAppointmentSchema,
+  pushSubscriptionSchema,
   rejectSchema,
   scheduleExceptionSchema,
   typeIdSchema,
+  updatePatientSchema,
   weeklyScheduleSchema,
 } from "@/lib/validation";
 import {
@@ -721,4 +723,90 @@ export async function processRemindersNow() {
     console.error("processRemindersNow", error);
     return { ok: false, error: "No se pudieron procesar los recordatorios." };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Pacientes
+// ---------------------------------------------------------------------------
+export async function updatePatientAction(input: {
+  patientId: string;
+  fullName: string;
+  phone: string;
+  notes?: string;
+}) {
+  await requireAdmin();
+  const parsed = updatePatientSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+
+  const admin = createSupabaseAdminClient();
+  const phoneDigits = normalizePhone(parsed.data.phone);
+  const update: Record<string, unknown> = {
+    full_name: parsed.data.fullName,
+    phone: phoneDigits,
+    phone_raw: parsed.data.phone,
+    notes: parsed.data.notes || null,
+  };
+
+  const { error } = await admin
+    .from("patients")
+    .update(update)
+    .eq("id", parsed.data.patientId);
+
+  if (error) {
+    if (error.code === "23505") {
+      return {
+        ok: false,
+        error: "Ya existe otro paciente con ese número de teléfono.",
+      };
+    }
+    return { ok: false, error: "No se pudieron guardar los datos del paciente." };
+  }
+
+  revalidatePath("/admin/patients");
+  revalidatePath(`/admin/patients/${parsed.data.patientId}`);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Web Push
+// ---------------------------------------------------------------------------
+export async function savePushSubscription(input: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  userAgent?: string;
+}) {
+  await requireAdmin();
+  const parsed = pushSubscriptionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("push_subscriptions").upsert(
+    {
+      endpoint: parsed.data.endpoint,
+      p256dh: parsed.data.keys.p256dh,
+      auth: parsed.data.keys.auth,
+      user_agent: parsed.data.userAgent || null,
+    },
+    { onConflict: "endpoint" },
+  );
+
+  if (error) {
+    console.error("savePushSubscription", error);
+    return { ok: false, error: "No se pudo guardar la suscripción push." };
+  }
+  return { ok: true };
+}
+
+export async function deletePushSubscription(endpoint: string) {
+  await requireAdmin();
+  if (!endpoint) return { ok: false, error: "Suscripción inválida." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("push_subscriptions")
+    .delete()
+    .eq("endpoint", endpoint);
+  if (error) {
+    return { ok: false, error: "No se pudo eliminar la suscripción push." };
+  }
+  return { ok: true };
 }

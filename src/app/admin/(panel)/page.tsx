@@ -16,6 +16,7 @@ import {
   RescheduleRequestActions,
 } from "@/components/appointment-actions";
 import { getDashboardData } from "@/server/queries";
+import { PushSubscribeCard } from "./push-subscribe";
 import { requireAdmin } from "@/lib/auth";
 import {
   formatDateLong,
@@ -118,6 +119,36 @@ export default async function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {data.pendingCount > 0 || data.rescheduleRequests.length > 0 ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-medium text-amber-900">
+            {data.pendingCount > 0 && data.rescheduleRequests.length > 0
+              ? `Tenés ${data.pendingCount} solicitud(es) por confirmar y ${data.rescheduleRequests.length} reprogramación(es) por revisar.`
+              : data.pendingCount > 0
+                ? `Tenés ${data.pendingCount} solicitud(es) de turno esperando confirmación.`
+                : `Tenés ${data.rescheduleRequests.length} solicitud(es) de reprogramación por revisar.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {data.pendingCount > 0 ? (
+              <Link
+                href="/admin/appointments?status=pending"
+                className="inline-flex items-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+              >
+                Revisar solicitudes <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
+            {data.rescheduleRequests.length > 0 ? (
+              <Link
+                href="/admin/appointments?tab=reschedules"
+                className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+              >
+                Ver reprogramaciones
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
@@ -223,9 +254,18 @@ export default async function AdminDashboardPage() {
                     className="flex flex-col gap-2 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">
-                        {appointment.patient?.full_name ?? "Paciente"}
-                      </p>
+                      {appointment.patient ? (
+                        <Link
+                          href={`/admin/patients/${appointment.patient.id}`}
+                          className="block truncate text-sm font-medium text-slate-900 hover:text-brand-700"
+                        >
+                          {appointment.patient.full_name}
+                        </Link>
+                      ) : (
+                        <p className="truncate text-sm font-medium text-slate-900">
+                          Paciente
+                        </p>
+                      )}
                       <p className="text-xs text-slate-500">
                         {formatDateLong(toLocalDateKey(appointment.starts_at))} a
                         las {formatTime(appointment.starts_at)}
@@ -238,6 +278,7 @@ export default async function AdminDashboardPage() {
                       appointmentId={appointment.id}
                       status={appointment.status}
                       messageKind="pending"
+                      typeId={appointment.appointment_type_id}
                     />
                   </li>
                 ))}
@@ -279,9 +320,18 @@ export default async function AdminDashboardPage() {
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900">
-                        {appointment.patient?.full_name ?? "Paciente"}
-                      </p>
+                      {appointment.patient ? (
+                        <Link
+                          href={`/admin/patients/${appointment.patient.id}`}
+                          className="block truncate text-sm font-medium text-slate-900 hover:text-brand-700"
+                        >
+                          {appointment.patient.full_name}
+                        </Link>
+                      ) : (
+                        <p className="truncate text-sm font-medium text-slate-900">
+                          Paciente
+                        </p>
+                      )}
                       <p className="truncate text-xs text-slate-500">
                         {appointment.appointment_type?.name ?? "Consulta"}
                       </p>
@@ -320,9 +370,18 @@ export default async function AdminDashboardPage() {
                     className="flex items-center justify-between gap-2 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">
-                        {appointment.patient?.full_name ?? "Paciente"}
-                      </p>
+                      {appointment.patient ? (
+                        <Link
+                          href={`/admin/patients/${appointment.patient.id}`}
+                          className="block truncate text-sm font-medium text-slate-900 hover:text-brand-700"
+                        >
+                          {appointment.patient.full_name}
+                        </Link>
+                      ) : (
+                        <p className="truncate text-sm font-medium text-slate-900">
+                          Paciente
+                        </p>
+                      )}
                       <p className="text-xs text-slate-500">
                         {formatDateLong(toLocalDateKey(appointment.starts_at))} ·{" "}
                         {formatTime(appointment.starts_at)}
@@ -383,8 +442,9 @@ export default async function AdminDashboardPage() {
         </Card>
       </div>
 
-      <Card className="p-5">
-        <SectionTitle title="Accesos rápidos" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="p-5">
+          <SectionTitle title="Accesos rápidos" />
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           <Link
             href="/admin/appointments?new=1"
@@ -414,7 +474,9 @@ export default async function AdminDashboardPage() {
             <ArrowRight className="h-4 w-4 text-slate-300" />
           </Link>
         </div>
-      </Card>
+        </Card>
+        <PushSubscribeCard />
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Play, RefreshCw } from "lucide-react";
 import { processRemindersNow } from "@/server/admin-actions";
 import { Alert, Button } from "@/components/ui";
+import { toast } from "@/components/toast";
 
 export function ProcessRemindersButton() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function ProcessRemindersButton() {
           `Procesados: ${processed}. Fallidos: ${failed}. Los recordatorios se registran como avisos internos.`,
         );
         router.refresh();
+        toast(`Recordatorios procesados: ${processed} (${failed} fallidos).`);
       } else {
         setError(response.error ?? "No se pudieron procesar los recordatorios.");
       }

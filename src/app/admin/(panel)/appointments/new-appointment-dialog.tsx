@@ -10,6 +10,7 @@ import {
 import type { AppointmentType } from "@/lib/types";
 import { toLocalDateKey } from "@/lib/datetime";
 import { Alert, Button, Input, Label, Select, Textarea } from "@/components/ui";
+import { toast } from "@/components/toast";
 
 export function NewAppointmentButton({
   types,
@@ -97,6 +98,7 @@ export function NewAppointmentButton({
       setAdminNotes("");
       setOpen(false);
       router.refresh();
+      toast("Turno creado correctamente.");
     } catch {
       setError("No se pudo crear el turno.");
     } finally {

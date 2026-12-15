@@ -9,6 +9,7 @@ import {
 } from "@/server/admin-actions";
 import type { NotificationRow } from "@/lib/types";
 import { Button, Card, EmptyState } from "@/components/ui";
+import { toast } from "@/components/toast";
 import { formatRelativeFrom } from "@/lib/datetime";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -28,19 +29,44 @@ export function NotificationList({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
+
+  const unreadCount = notifications.filter((item) => !item.is_read).length;
+  const visible =
+    filter === "all"
+      ? notifications
+      : notifications.filter((item) =>
+          filter === "unread" ? !item.is_read : item.is_read,
+        );
+  const FILTERS: Array<{ key: "all" | "unread" | "read"; label: string }> = [
+    { key: "all", label: `Todas (${notifications.length})` },
+    { key: "unread", label: `Sin leer (${unreadCount})` },
+    { key: "read", label: `Leídas (${notifications.length - unreadCount})` },
+  ];
 
   async function markAll() {
     setBusy("all");
-    await markAllNotificationsReadAction();
-    setBusy(null);
-    router.refresh();
+    try {
+      await markAllNotificationsReadAction();
+      router.refresh();
+      toast("Todos los avisos quedaron como leídos.");
+    } catch {
+      toast("No se pudieron marcar los avisos.", "error");
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function markOne(id: string) {
     setBusy(id);
-    await markNotificationReadAction(id);
-    setBusy(null);
-    router.refresh();
+    try {
+      await markNotificationReadAction(id);
+      router.refresh();
+    } catch {
+      toast("No se pudo marcar el aviso.", "error");
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
@@ -61,6 +87,23 @@ export function NotificationList({
         ) : null}
       </div>
 
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {FILTERS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setFilter(item.key)}
+            className={
+              filter === item.key
+                ? "rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white"
+                : "rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200"
+            }
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="mt-4">
         {notifications.length === 0 ? (
           <EmptyState
@@ -68,9 +111,15 @@ export function NotificationList({
             description="Cuando ocurra un movimiento relevante lo vas a ver acá."
             icon={<Bell className="h-6 w-6" />}
           />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            title={filter === "unread" ? "No hay avisos sin leer" : "No hay avisos leídos"}
+            description="Probá con otro filtro."
+            icon={<Bell className="h-6 w-6" />}
+          />
         ) : (
           <ul className="space-y-2">
-            {notifications.map((notification) => (
+            {visible.map((notification) => (
               <li
                 key={notification.id}
                 className={`flex flex-col gap-1 rounded-xl border p-3 sm:flex-row sm:items-start sm:justify-between ${

@@ -40,27 +40,29 @@ import {
   SectionTitle,
   Select,
 } from "@/components/ui";
+import { toast } from "@/components/toast";
 
 function useActionState() {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
 
   async function run(
     key: string,
     action: () => Promise<{ ok: boolean; error?: string }>,
+    successMessage = "Cambios guardados.",
   ): Promise<boolean> {
     setBusy(key);
     setError(null);
-    setOk(null);
     try {
       const response = await action();
       if (!response.ok) {
-        setError(response.error ?? "No se pudo completar la acción.");
+        if (response.error) {
+          setError(response.error);
+        }
         return false;
       }
-      setOk("Cambios guardados.");
+      toast(successMessage);
       router.refresh();
       return true;
     } catch {
@@ -71,11 +73,11 @@ function useActionState() {
     }
   }
 
-  return { busy, error, ok, run, setError, router };
+  return { busy, error, run, setError, router };
 }
 
 function WeeklySection({ weekly }: { weekly: WeeklySchedule[] }) {
-  const { busy, error, ok, run } = useActionState();
+  const { busy, error, run } = useActionState();
   const [weekday, setWeekday] = useState("1");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("12:00");
@@ -99,13 +101,16 @@ function WeeklySection({ weekly }: { weekly: WeeklySchedule[] }) {
         className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-[1.5fr_1fr_1fr_auto]"
         onSubmit={async (event) => {
           event.preventDefault();
-          const success = await run("weekly", () =>
-            saveWeeklySchedule({
-              weekday,
-              startTime,
-              endTime,
-              isActive: true,
-            }),
+          const success = await run(
+            "weekly",
+            () =>
+              saveWeeklySchedule({
+                weekday,
+                startTime,
+                endTime,
+                isActive: true,
+              }),
+            "Horario semanal agregado.",
           );
           if (success) setStartTime(endTime);
         }}
@@ -152,7 +157,6 @@ function WeeklySection({ weekly }: { weekly: WeeklySchedule[] }) {
       </form>
 
       {error ? <Alert variant="error" className="mt-3">{error}</Alert> : null}
-      {ok ? <Alert variant="success" className="mt-3">{ok}</Alert> : null}
 
       <div className="mt-4 space-y-3">
         {grouped.length === 0 ? (
@@ -187,7 +191,13 @@ function WeeklySection({ weekly }: { weekly: WeeklySchedule[] }) {
                       size="icon"
                       variant="ghost"
                       aria-label="Eliminar horario"
-                      onClick={() => run(`del-weekly-${row.id}`, () => deleteWeeklySchedule(row.id))}
+                      onClick={() =>
+                        run(
+                          `del-weekly-${row.id}`,
+                          () => deleteWeeklySchedule(row.id),
+                          "Horario semanal eliminado.",
+                        )
+                      }
                       loading={busy === `del-weekly-${row.id}`}
                     >
                       <Trash2 className="h-4 w-4 text-rose-500" />
@@ -208,7 +218,7 @@ function ExceptionsSection({
 }: {
   exceptions: ScheduleException[];
 }) {
-  const { busy, error, ok, run } = useActionState();
+  const { busy, error, run } = useActionState();
   const [date, setDate] = useState("");
   const [isClosed, setIsClosed] = useState(true);
   const [startTime, setStartTime] = useState("09:00");
@@ -226,14 +236,17 @@ function ExceptionsSection({
         className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={async (event) => {
           event.preventDefault();
-          const success = await run("exception", () =>
-            saveScheduleException({
-              date,
-              isClosed,
-              startTime: isClosed ? undefined : startTime,
-              endTime: isClosed ? undefined : endTime,
-              note,
-            }),
+          const success = await run(
+            "exception",
+            () =>
+              saveScheduleException({
+                date,
+                isClosed,
+                startTime: isClosed ? undefined : startTime,
+                endTime: isClosed ? undefined : endTime,
+                note,
+              }),
+            "Excepción guardada.",
           );
           if (success) {
             setDate("");
@@ -321,7 +334,6 @@ function ExceptionsSection({
       </form>
 
       {error ? <Alert variant="error" className="mt-3">{error}</Alert> : null}
-      {ok ? <Alert variant="success" className="mt-3">{ok}</Alert> : null}
 
       <div className="mt-4">
         {exceptions.length === 0 ? (
@@ -355,8 +367,10 @@ function ExceptionsSection({
                   aria-label="Eliminar excepción"
                   loading={busy === `del-exc-${exception.id}`}
                   onClick={() =>
-                    run(`del-exc-${exception.id}`, () =>
-                      deleteScheduleException(exception.id),
+                    run(
+                      `del-exc-${exception.id}`,
+                      () => deleteScheduleException(exception.id),
+                      "Excepción eliminada.",
                     )
                   }
                 >
@@ -372,7 +386,7 @@ function ExceptionsSection({
 }
 
 function BlockedSection({ blocked }: { blocked: BlockedPeriod[] }) {
-  const { busy, error, ok, run, router } = useActionState();
+  const { busy, error, run } = useActionState();
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
@@ -390,14 +404,13 @@ function BlockedSection({ blocked }: { blocked: BlockedPeriod[] }) {
       );
       if (!response.ok && "requiresConfirmation" in response && response.requiresConfirmation) {
         setForcePrompt(response.error ?? "Hay turnos en ese rango.");
-        return { ok: true };
+        return { ok: false, error: "" };
       }
       return response;
-    });
+    }, force ? "Bloqueo forzado creado." : "Bloqueo creado.");
     if (success) {
       setDate("");
       setReason("");
-      router.refresh();
     }
   }
 
@@ -470,7 +483,6 @@ function BlockedSection({ blocked }: { blocked: BlockedPeriod[] }) {
       </form>
 
       {error ? <Alert variant="error" className="mt-3">{error}</Alert> : null}
-      {ok ? <Alert variant="success" className="mt-3">{ok}</Alert> : null}
 
       {forcePrompt ? (
         <div className="mt-3 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
@@ -520,7 +532,11 @@ function BlockedSection({ blocked }: { blocked: BlockedPeriod[] }) {
                   aria-label="Eliminar bloqueo"
                   loading={busy === `del-block-${block.id}`}
                   onClick={() =>
-                    run(`del-block-${block.id}`, () => deleteBlockedPeriod(block.id))
+                    run(
+                      `del-block-${block.id}`,
+                      () => deleteBlockedPeriod(block.id),
+                      "Bloqueo eliminado.",
+                    )
                   }
                 >
                   <Trash2 className="h-4 w-4 text-rose-500" />

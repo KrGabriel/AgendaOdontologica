@@ -239,9 +239,18 @@ export default async function AdminAppointmentsPage({
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-medium text-slate-900">
-                            {appointment.patient?.full_name ?? "Paciente"}
-                          </p>
+                          {appointment.patient ? (
+                            <Link
+                              href={`/admin/patients/${appointment.patient.id}`}
+                              className="text-sm font-medium text-slate-900 hover:text-brand-700"
+                            >
+                              {appointment.patient.full_name}
+                            </Link>
+                          ) : (
+                            <p className="text-sm font-medium text-slate-900">
+                              Paciente
+                            </p>
+                          )}
                           <StatusBadge
                             status={appointment.status as AppointmentStatus}
                           />
@@ -271,6 +280,7 @@ export default async function AdminAppointmentsPage({
                     <AppointmentRowActions
                       appointmentId={appointment.id}
                       status={appointment.status}
+                      typeId={appointment.appointment_type_id}
                     />
                   </li>
                 ))}
