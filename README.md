@@ -110,12 +110,19 @@ pública para solicitar turnos y un panel privado para gestionar la agenda.
 
 ## Recordatorios y cron
 
-`vercel.json` define un cron cada 5 minutos hacia `/api/cron/reminders`.
+`vercel.json` define un cron diario (12:00 UTC, 09:00 en Córdoba) hacia
+`/api/cron/reminders`. Es compatible con el plan Hobby de Vercel, que solo
+permite una ejecución diaria por cron.
 
 - En Vercel, definí `CRON_SECRET` y Vercel enviará
   `Authorization: Bearer <CRON_SECRET>` automáticamente.
-- En planes Hobby los crons tienen frecuencia mínima diaria; para 5 minutos se
-  necesita un plan Pro (o disparar el endpoint desde un servicio externo).
+- El cron diario alcanza como respaldo, pero los recordatorios de 2 horas y 30
+  minutos antes no saldrían a tiempo con esa frecuencia.
+- Para recordatorios puntuales en Hobby, configurá un servicio externo gratuito
+  (por ejemplo cron-job.org o Cloudflare Workers Cron Triggers) que haga GET
+  cada 5 minutos a `https://TU-APP.vercel.app/api/cron/reminders` con el header
+  `Authorization: Bearer TU_CRON_SECRET`.
+- Con plan Pro de Vercel se puede volver a `*/5 * * * *` en `vercel.json`.
 - También se puede ejecutar manualmente desde **Panel → Recordatorios**.
 
 ## Web Push (opcional)
